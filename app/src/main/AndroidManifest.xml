@@ -10,7 +10,16 @@
     <uses-feature android:name="android.hardware.screen.portrait" android:required="false"/>
     <uses-feature android:name="android.software.leanback" android:required="false"/>
     <uses-feature android:name="android.hardware.gamepad" android:required="false"/>
-    <queries><package android:name="org.videolan.vlc"/></queries>
+    <queries>
+        <package android:name="org.videolan.vlc"/>
+        <package android:name="idm.internet.download.manager.plus"/>
+        <package android:name="idm.internet.download.manager"/>
+        <package android:name="com.dv.adm.pay"/>
+        <package android:name="com.dv.adm"/>
+        <package android:name="com.instantbits.cast.webvideo"/>
+        <package android:name="com.mxtech.videoplayer.pro"/>
+        <package android:name="com.mxtech.videoplayer.ad"/>
+    </queries>
     <application android:name=".CCloud" android:allowBackup="false"
         android:banner="@drawable/banner" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
         android:label="OSHub Flix" android:theme="@style/Cloud" android:hardwareAccelerated="true"

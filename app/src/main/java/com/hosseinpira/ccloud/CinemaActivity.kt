@@ -68,6 +68,7 @@ class CinemaActivity : Stage(), Player.Listener {
     private var currentKey = -1
     private var useLocalTrack = false
     private lateinit var mxHelper: MxPlayerHelper
+    private lateinit var playerExtras: PlayerExtrasHelper
     private var captionSp = 0f
     private val shown
         get() = hud.visibility == View.VISIBLE
@@ -87,6 +88,15 @@ class CinemaActivity : Stage(), Player.Listener {
                         if (d > 0) (p.bufferedPosition * 10000 / d).toInt() else 0
                 }
                 if (p.isPlaying && SystemClock.elapsedRealtime() - lastSave >= 5000) remember()
+                if (::playerExtras.isInitialized) {
+                    // دکمهٔ شناور «قسمت بعدی» در ۳۰ ثانیهٔ پایانی قسمت سریال؛ هنگام قفل بودن صفحه پنهان می‌ماند.
+                    val locked = ::mxHelper.isInitialized && mxHelper.isLocked
+                    playerExtras.updateNextEpisodeVisibility(
+                        p.currentPosition,
+                        p.duration.coerceAtLeast(0),
+                        items.size > 1 && index < items.lastIndex && !locked,
+                    ) { jump(1) }
+                }
                 cloud.main.postDelayed(this, if (shown) 300 else 1000)
             }
         }
@@ -186,7 +196,13 @@ class CinemaActivity : Stage(), Player.Listener {
                 playerProvider = { engine },
                 initialSpeed = speed,
                 onToggleControls = { if (shown) hideHud() else showHud(true) },
-                onControlsVisibility = { visible -> if (visible) showHud() else hideHud() },
+                onControlsVisibility = { visible ->
+                    if (visible) showHud()
+                    else {
+                        hideHud()
+                        if (::playerExtras.isInitialized) playerExtras.hideNextEpisode()
+                    }
+                },
                 onCenterDoubleTap = { toggleFullscreen() },
                 onDoubleTapSeek = { delta -> seek(delta) },
                 onSpeedChanged = { value ->
@@ -208,6 +224,7 @@ class CinemaActivity : Stage(), Player.Listener {
                     prefs.edit().putInt("fit", mode).apply()
                 },
             )
+        playerExtras = PlayerExtrasHelper(this, root)
         controls()
         setContentView(windowFrame)
         if (landscape) applyOrientation()
@@ -837,10 +854,42 @@ class CinemaActivity : Stage(), Player.Listener {
                     slider(2 * max, delay / 50 + max, "تأخیر") {
                         val ms = (it - max) * 50
                         label.text = "تأخیر   $ms میلی‌ثانیه"
-                        if (text) textDelay = ms else audioDelay = ms
+                        if (text) {
+                            textDelay = ms
+                            if (::playerExtras.isInitialized)
+                                playerExtras.syncSubtitleDelay(ms.toLong())
+                        } else audioDelay = ms
                     }
                 )
-                option(d, "بازنشانی زمان") { if (text) textDelay = 0 else audioDelay = 0 }
+                if (text) {
+                    // جابه‌جایی سریع تأخیر زیرنویس (±۰٫۵ ثانیه)؛ همین مقدار روی زمان‌بندی واقعی نمایش زیرنویس اثر می‌گذارد.
+                    val quick = row().apply { gravity = Gravity.CENTER }
+                    fun shift(textLabel: String, delta: Long?) {
+                        val apply: (Long) -> Unit = { ms ->
+                            textDelay = ms.toInt()
+                            label.text = "تأخیر   $textDelay میلی‌ثانیه"
+                        }
+                        val action: () -> Unit = {
+                            if (::playerExtras.isInitialized) {
+                                if (delta == null) playerExtras.resetSubtitleDelay(apply)
+                                else playerExtras.shiftSubtitleDelay(delta, apply)
+                            }
+                        }
+                        quick.add(btn(textLabel, skin = Skin.Glass, click = action), 0, WRAP, 1f)
+                        quick.space(6)
+                    }
+                    shift("−۰٫۵ ثانیه", -500L)
+                    shift("+۰٫۵ ثانیه", 500L)
+                    shift("صفر", null)
+                    add(quick)
+                    space(8)
+                }
+                option(d, "بازنشانی زمان") {
+                    if (text) {
+                        textDelay = 0
+                        if (::playerExtras.isInitialized) playerExtras.syncSubtitleDelay(0L)
+                    } else audioDelay = 0
+                }
             }
             if (text) {
                 option(d, "رنگ و اندازه", Icon.CC) {

@@ -29,6 +29,11 @@ fun MainActivity.details(f: Film) {
                 choices.add(
                     btn("دانلود", Icon.Download, Skin.Bare, true) { download(item.title, link) }
                 )
+            choices.add(
+                btn("باز کردن با برنامهٔ دیگر", Icon.External, Skin.Bare, true) {
+                    track(ExternalToolsHelper.showExternalOptionsDialog(this, link.url, item.title))
+                }
+            )
             val row = row().apply { pad(gap, 5) }
             row.add(start, 0, WRAP, 1f)
             choices.drop(1).forEach { row.add(it, WRAP) }
@@ -94,6 +99,7 @@ private fun MainActivity.episodes(f: Film) {
                 }
             }
         },
+        btn("دانلود کل فصل", Icon.Download) { downloadSeason(season) },
         refresh,
     )
     if (s.busy.isNotEmpty()) loading()
@@ -182,8 +188,37 @@ fun MainActivity.sourceOptions(title: String, link: Source, start: () -> Unit) {
         option(d, "پخش در VLC", Icon.External) { vlc(link.url, title) }
         option(d, "کپی لینک", Icon.Copy) { copy(link.url) }
         if (link.direct) option(d, "دانلود", Icon.Download) { download(title, link) }
+        option(d, "باز کردن با برنامهٔ دیگر", Icon.External) {
+            this@sourceOptions.track(
+                ExternalToolsHelper.showExternalOptionsDialog(this@sourceOptions, link.url, title)
+            )
+        }
     }
 }
+
+// دانلود یک‌جای همهٔ قسمت‌های یک فصل که لینک مستقیم دارند؛ پس از تأیید کاربر به صف دانلود داخلی می‌روند.
+private fun MainActivity.downloadSeason(season: Season) {
+    val direct =
+        season.episodes.mapNotNull { e ->
+            e.links.firstOrNull { it.direct }?.let { episode -> e.title to episode }
+        }
+    val links = direct.map { (title, src) -> title to src.url }
+    track(
+        ExternalToolsHelper.downloadSeasonBatch(this, links) { title, url ->
+            val src = direct.firstOrNull { it.second.url == url }?.second ?: Source(url)
+            val name = safeName("$title ${src.quality}").take(100).trim() + "." + videoExtension(url)
+            cloud.transfers.enqueue(title, src, name)
+        }
+    )
+}
+
+private fun videoExtension(url: String): String =
+    Uri.parse(url)
+        .lastPathSegment
+        .orEmpty()
+        .substringAfterLast('.', "")
+        .lowercase(Locale.ROOT)
+        .takeIf { it in listOf("mp4", "mkv", "webm", "avi", "mov", "m4v", "ts") } ?: "mp4"
 
 fun MainActivity.favorites() {
     val manager = watchFolders
@@ -216,7 +251,7 @@ fun MainActivity.favorites() {
                 manager.getFolders().forEach { folder ->
                     option(
                         d,
-                        "${folder.name}  ·  ${folder.itemIds.size.persianDigits()} مورد",
+                        "${folder.name}  ·  ${folder.itemIds.size.toString().persianDigits()} مورد",
                         Icon.Folder,
                     ) { manageFolder(folder.id) }
                 }
@@ -276,7 +311,7 @@ fun MainActivity.favorites() {
         }
     addChip(
         folderChip(
-            "همه  ·  ${library.favorites.size.persianDigits()}",
+            "همه  ·  ${library.favorites.size.toString().persianDigits()}",
             screen.folder == null,
             "folder:all",
             select = {
@@ -289,7 +324,7 @@ fun MainActivity.favorites() {
     folders.forEach { folder ->
         addChip(
             folderChip(
-                "${folder.name}  ·  ${folder.itemIds.size.persianDigits()}",
+                "${folder.name}  ·  ${folder.itemIds.size.toString().persianDigits()}",
                 screen.folder == folder.id,
                 "folder:${folder.id}",
                 select = {
@@ -535,7 +570,12 @@ fun MainActivity.download(title: String, src: Source) {
         return
     }
     sheet("روش دانلود") { d ->
-        option(d, "دانلود در برنامه", Icon.Download) { downloadInApp(title, src) }
+        option(d, "دانلود با برنامه (داخلی)", Icon.Download) { downloadInApp(title, src) }
+        option(d, "ارسال به 1DM / ADM / کست / MX Player", Icon.External) {
+            this@download.track(
+                ExternalToolsHelper.showExternalOptionsDialog(this@download, src.url, title)
+            )
+        }
         option(d, "دانلود با IDM", Icon.External) {
             externalDownload(title, src, "برنامهٔ IDM در دسترس نیست") { openIdm(src.url) }
         }
@@ -591,13 +631,9 @@ private fun MainActivity.openAbDownloadManager(url: String): Boolean {
 }
 
 private fun MainActivity.downloadInApp(title: String, src: Source) {
-    val ext =
-        Uri.parse(src.url)
-            .lastPathSegment
-            .orEmpty()
-            .substringAfterLast('.', "")
-            .lowercase(Locale.ROOT)
-            .takeIf { it in listOf("mp4", "mkv", "webm", "avi", "mov", "m4v", "ts") } ?: "mp4"
+    // فقط وقتی کاربر خودش دانلود داخلی را شروع می‌کند، تنظیم «فقط با Wi-Fi» بررسی می‌شود.
+    if (!ExternalToolsHelper.canStartDownload(this)) return
+    val ext = videoExtension(src.url)
     sheet("نام فایل دانلود") { d ->
         val name = input(safeName("$title ${src.quality}").take(100).trim() + ".$ext", "نام فایل")
         add(name)
@@ -782,7 +818,28 @@ fun MainActivity.settings() {
             }
         }
     }
-    setting("رنگ و اندازهٔ زیرنویس", "تنظیم", Icon.CC) { subtitleStyle {} }
+    setting("رنگ و اندازهٔ زیرنویس", "تنظیم", Icon.CC) { subtitleStyle(update = {}) }
+    section("دانلود و ابزارهای بیرونی")
+    setting(
+        "دانلود فقط با Wi-Fi",
+        if (ExternalToolsHelper.isWifiOnlyEnabled(this)) "روشن" else "خاموش",
+        Icon.Globe,
+    ) {
+        ExternalToolsHelper.setWifiOnlyEnabled(this, !ExternalToolsHelper.isWifiOnlyEnabled(this))
+        draw()
+    }
+    section("پشتیبان‌گیری فهرست من")
+    setting("پشتیبان‌گیری از پوشه‌ها", "کپی کد", Icon.Copy) {
+        OshubBackupManager.exportBackupToClipboard(this)
+    }
+    setting("بازیابی پوشه‌ها از کد", "چسباندن کد", Icon.Refresh) {
+        track(
+            OshubBackupManager.showRestoreDialog(this) {
+                draw(false)
+                say("پوشه‌های فهرست من بازیابی شدند")
+            }
+        )
+    }
     section("اتصال به فهرست")
     val config = cloud.config()
     setting("سرور و شناسه", if (config.root.isEmpty()) "اصلی" else "سفارشی", Icon.Globe) {

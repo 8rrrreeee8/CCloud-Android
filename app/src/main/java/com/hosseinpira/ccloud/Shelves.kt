@@ -58,24 +58,27 @@ fun MainActivity.loading() {
 
 fun MainActivity.home() {
     if (!wide) {
-        val list = listOf(Tab.MOVIES, Tab.SERIES, Tab.COUNTRIES)
-        val chips =
-            list.map { tab ->
-                btn(tab.title, skin = Skin.Bare) { go(tab) }
-                    .apply {
-                        background =
-                            android.graphics.drawable.StateListDrawable().apply {
-                                addState(
-                                    intArrayOf(android.R.attr.state_focused),
-                                    shape(panel, 24, accent, 2),
-                                )
-                                addState(intArrayOf(), shape(0, 24, 0x556c6c77, 1))
-                            }
-                        minHeight = dp(36)
-                        pad(14, 6)
-                        textSize = 13f
+        fun chip(title: String, icon: Icon? = null, click: () -> Unit): TextView =
+            btn(title, icon, Skin.Bare, click = click).apply {
+                background =
+                    android.graphics.drawable.StateListDrawable().apply {
+                        addState(
+                            intArrayOf(android.R.attr.state_focused),
+                            shape(panel, 24, accent, 2),
+                        )
+                        addState(intArrayOf(), shape(0, 24, 0x556c6c77, 1))
                     }
+                minHeight = dp(36)
+                pad(14, 6)
+                textSize = 13f
             }
+        val chips =
+            listOf(
+                chip(Tab.MOVIES.title) { go(Tab.MOVIES) },
+                chip(Tab.SERIES.title) { go(Tab.SERIES) },
+                chip(Tab.COUNTRIES.title) { go(Tab.COUNTRIES) },
+                chip("چی ببینم؟", Icon.Star) { whatToWatch() },
+            )
         actions(*chips.toTypedArray())
     }
     val items = screen.movies.ifEmpty { screen.series }.take(8)
@@ -148,8 +151,12 @@ fun MainActivity.home() {
         note("اثری برای نمایش پیدا نشد")
     if (wide || items.isEmpty())
         actions(
-            btn("بازخوانی", Icon.Refresh) { load(true) },
-            btn("پخش فایل یا لینک", Icon.Link) { direct() },
+            *buildList {
+                    add(btn("بازخوانی", Icon.Refresh) { load(true) })
+                    add(btn("پخش فایل یا لینک", Icon.Link) { direct() })
+                    if (wide) add(btn("چی ببینم؟", Icon.Star) { whatToWatch() })
+                }
+                .toTypedArray()
         )
 }
 
@@ -169,6 +176,22 @@ fun MainActivity.toggle(f: Film) {
     else watchFolders.removeItemFromAllFolders(f.key)
     favoriteWatchers[f.key]?.forEach { it(yes) }
     say(if (yes) "«${f.name}» به فهرست من اضافه شد" else "«${f.name}» از فهرست من حذف شد")
+}
+
+// دکمهٔ «چی ببینم؟»: انتخاب تصادفی از فیلم‌ها و سریال‌های واقعی بارگذاری‌شدهٔ همین صفحه
+fun MainActivity.whatToWatch() {
+    val films = (screen.movies + screen.series).distinctBy { it.key }
+    if (films.isEmpty()) {
+        say("هنوز فیلم یا سریالی بارگذاری نشده است")
+        return
+    }
+    val items = films.map { it.filterable() }
+    track(
+        OshubDiscoveryHelper.showWhatToWatchDialog(this, items) { picked ->
+            val film = films.firstOrNull { it.key == picked.id }
+            if (film != null) go(Tab.DETAIL, film) else say("این مورد در فهرست فعلی پیدا نشد")
+        }
+    )
 }
 
 // دکمهٔ «فهرست من» روی پوستر اصلی: مورد بلافاصله به فهرست اضافه می‌شود و پنجرهٔ انتخاب پوشه‌ها

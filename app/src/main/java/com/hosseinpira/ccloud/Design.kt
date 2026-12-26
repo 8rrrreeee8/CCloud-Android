@@ -692,6 +692,16 @@ abstract class Stage : Activity() {
         }
     }
 
+    // پنجره‌های ساختهٔ بیرون (گفت‌وگوی تیره و طلایی) را به عنوان پنجرهٔ فعال ثبت می‌کند
+    // تا دکمهٔ بازگشت و end-lifecycle آن‌ها را ببندند و از نشتی پنجره جلوگیری شود.
+    fun track(dialog: Dialog?): Dialog? {
+        if (dialog != null) {
+            modal = dialog
+            dialog.setOnDismissListener { if (modal === dialog) modal = null }
+        }
+        return dialog
+    }
+
     fun launch(i: Intent): Boolean =
         try {
             startActivity(i)

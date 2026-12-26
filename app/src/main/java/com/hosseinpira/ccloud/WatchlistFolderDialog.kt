@@ -20,17 +20,17 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 // رنگ‌های تیره و طلایی هم‌خوان با ظاهر OSHub Flix
-private val DIALOG_BG = 0xff111116.toInt()
-private val DIALOG_PANEL = 0xff1b1b22.toInt()
-private val DIALOG_TEXT = 0xfff3f3f6.toInt()
-private val DIALOG_MUTED = 0xffb1b1bd.toInt()
-private val DIALOG_ERROR = 0xffff6b6b.toInt()
+internal val OSHUB_DIALOG_BG = 0xff111116.toInt()
+internal val OSHUB_DIALOG_PANEL = 0xff1b1b22.toInt()
+internal val OSHUB_DIALOG_TEXT = 0xfff3f3f6.toInt()
+internal val OSHUB_DIALOG_MUTED = 0xffb1b1bd.toInt()
+internal val OSHUB_DIALOG_ERROR = 0xffff6b6b.toInt()
 
 private fun appBook(context: Context): Typeface? = (context.applicationContext as? CCloud)?.book
 
 private fun appBold(context: Context): Typeface? = (context.applicationContext as? CCloud)?.bold
 
-private fun textView(context: Context, text: String, sp: Float, color: Int, bold: Boolean): TextView =
+internal fun oshubDarkText(context: Context, text: String, sp: Float, color: Int, bold: Boolean): TextView =
     TextView(context).apply {
         this.text = text
         textSize = sp
@@ -42,20 +42,20 @@ private fun textView(context: Context, text: String, sp: Float, color: Int, bold
     }
 
 // نشان طلایی کنار عنوان پنجره‌ها (چون mark فقط داخل Stage تعریف شده است)
-private fun TextView.goldIcon(context: Context, icon: Icon, size: Int = 20): TextView =
+internal fun TextView.oshubGoldIcon(context: Context, icon: Icon, size: Int = 20): TextView =
     apply {
         compoundDrawablePadding = context.dp(6)
         setCompoundDrawablesRelative(Mark(icon, GOLD_MID, context.dp(size)), null, null, null)
     }
 
-private fun newDialog(context: Context): Pair<Dialog, LinearLayout> {
+internal fun oshubDarkDialog(context: Context): Pair<Dialog, LinearLayout> {
     val dialog = Dialog(context, android.R.style.Theme_Material_Dialog_NoActionBar)
     dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
     val root =
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            background = context.shape(DIALOG_BG, 20, GOLD_MID, 1)
+            background = context.shape(OSHUB_DIALOG_BG, 20, GOLD_MID, 1)
             setPadding(context.dp(18), context.dp(16), context.dp(18), context.dp(16))
         }
     dialog.setContentView(root)
@@ -67,7 +67,7 @@ private fun newDialog(context: Context): Pair<Dialog, LinearLayout> {
     return dialog to root
 }
 
-private fun Dialog.showSized(context: Context) {
+internal fun Dialog.oshubShowSized(context: Context) {
     show()
     val metrics = context.resources.displayMetrics
     val width =
@@ -75,7 +75,7 @@ private fun Dialog.showSized(context: Context) {
     window?.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
 }
 
-private fun darkButton(
+internal fun oshubDarkButton(
     context: Context,
     text: String,
     primary: Boolean = false,
@@ -89,8 +89,8 @@ private fun darkButton(
         setTextColor(
             when {
                 primary -> 0xff14140f.toInt()
-                danger -> DIALOG_ERROR
-                else -> DIALOG_TEXT
+                danger -> OSHUB_DIALOG_ERROR
+                else -> OSHUB_DIALOG_TEXT
             }
         )
         typeface = appBold(context)
@@ -118,7 +118,7 @@ private fun darkButton(
                         context.shape(
                             0x1affffff,
                             13,
-                            if (danger) DIALOG_ERROR else GOLD_MID,
+                            if (danger) OSHUB_DIALOG_ERROR else GOLD_MID,
                             1,
                         ),
                 )
@@ -128,11 +128,11 @@ private fun darkButton(
         setOnClickListener { click() }
     }
 
-private fun darkCheckBox(context: Context, text: String, checked: Boolean): CheckBox =
+internal fun oshubDarkCheckBox(context: Context, text: String, checked: Boolean): CheckBox =
     CheckBox(context).apply {
         this.text = text
         textSize = 15f
-        setTextColor(DIALOG_TEXT)
+        setTextColor(OSHUB_DIALOG_TEXT)
         typeface = appBook(context)
         buttonTintList = ColorStateList.valueOf(GOLD_MID)
         isChecked = checked
@@ -142,19 +142,19 @@ private fun darkCheckBox(context: Context, text: String, checked: Boolean): Chec
         minHeight = context.dp(48)
     }
 
-private fun darkInput(context: Context, value: String, hintText: String): EditText =
+internal fun oshubDarkInput(context: Context, value: String, hintText: String): EditText =
     EditText(context).apply {
         hint = hintText
         setText(value)
-        setTextColor(DIALOG_TEXT)
-        setHintTextColor(DIALOG_MUTED)
+        setTextColor(OSHUB_DIALOG_TEXT)
+        setHintTextColor(OSHUB_DIALOG_MUTED)
         textSize = 16f
         typeface = appBook(context)
         layoutDirection = View.LAYOUT_DIRECTION_RTL
         gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
         setSingleLine()
         setPadding(context.dp(14), context.dp(12), context.dp(14), context.dp(12))
-        background = context.shape(DIALOG_PANEL, 12, GOLD_MID, 1)
+        background = context.shape(OSHUB_DIALOG_PANEL, 12, GOLD_MID, 1)
     }
 
 private fun LinearLayout.addFull(view: View, top: Int = 0, bottom: Int = 0) {
@@ -171,7 +171,7 @@ private fun LinearLayout.addWeighted(view: View, weight: Float, margin: Int = 0)
     )
 }
 
-private fun LinearLayout.buttonRow(context: Context): LinearLayout =
+internal fun oshubButtonRow(context: Context): LinearLayout =
     LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -190,13 +190,13 @@ fun showAddToFolderDialog(
     onUpdated: () -> Unit = {},
 ): Dialog {
     val manager = WatchlistFolderManager(context)
-    val (dialog, root) = newDialog(context)
+    val (dialog, root) = oshubDarkDialog(context)
 
     root.addView(
-        textView(context, "افزودن به پوشه‌ها", 18f, GOLD_MID, true).goldIcon(context, Icon.Folder)
+        oshubDarkText(context, "افزودن به پوشه‌ها", 18f, GOLD_MID, true).oshubGoldIcon(context, Icon.Folder)
     )
     root.addFull(
-        textView(context, itemTitle, 13f, DIALOG_MUTED, false).apply {
+        oshubDarkText(context, itemTitle, 13f, OSHUB_DIALOG_MUTED, false).apply {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, context.dp(6), 0, context.dp(10))
@@ -210,11 +210,11 @@ fun showAddToFolderDialog(
         boxes.clear()
         val folders = manager.getFolders()
         if (folders.isEmpty())
-            list.addView(textView(context, "هنوز پوشه‌ای ساخته نشده است", 14f, DIALOG_MUTED, false))
+            list.addView(oshubDarkText(context, "هنوز پوشه‌ای ساخته نشده است", 14f, OSHUB_DIALOG_MUTED, false))
         folders.forEach { folder ->
-            val count = folder.itemIds.size.persianDigits()
+            val count = folder.itemIds.size.toString().persianDigits()
             val box =
-                darkCheckBox(
+                oshubDarkCheckBox(
                     context,
                     "${folder.name}  (${count} مورد)",
                     manager.isItemInFolder(folder.id, itemId),
@@ -239,10 +239,10 @@ fun showAddToFolderDialog(
         ),
     )
 
-    val first = buttonRow(context)
+    val first = oshubButtonRow(context)
     first.setPadding(0, context.dp(12), 0, 0)
     val save =
-        darkButton(context, "ذخیره", primary = true) {
+        oshubDarkButton(context, "ذخیره", primary = true) {
             boxes.forEach { (folder, box) ->
                 if (box.isChecked) manager.addItemToFolder(folder.id, itemId)
                 else manager.removeItemFromFolder(folder.id, itemId)
@@ -251,7 +251,7 @@ fun showAddToFolderDialog(
             dialog.dismiss()
         }
     val addNew =
-        darkButton(context, "+ پوشه جدید") {
+        oshubDarkButton(context, "+ پوشه جدید") {
             showCreateFolderDialog(context) { folder ->
                 manager.addItemToFolder(folder.id, itemId)
                 render()
@@ -268,11 +268,11 @@ fun showAddToFolderDialog(
     root.addView(first, LinearLayout.LayoutParams(MATCH, WRAP))
 
     root.addView(
-        darkButton(context, "انصراف") { dialog.dismiss() },
+        oshubDarkButton(context, "انصراف") { dialog.dismiss() },
         LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, context.dp(8), 0, 0) },
     )
 
-    dialog.showSized(context)
+    dialog.oshubShowSized(context)
     return dialog
 }
 
@@ -285,17 +285,17 @@ fun showCreateFolderDialog(
     onFolderCreated: (WatchlistFolder) -> Unit = {},
 ): Dialog {
     val manager = WatchlistFolderManager(context)
-    val (dialog, root) = newDialog(context)
+    val (dialog, root) = oshubDarkDialog(context)
 
     root.addView(
-        textView(context, "پوشهٔ جدید", 18f, GOLD_MID, true).goldIcon(context, Icon.Plus)
+        oshubDarkText(context, "پوشهٔ جدید", 18f, GOLD_MID, true).oshubGoldIcon(context, Icon.Plus)
     )
     root.addFull(
-        textView(
+        oshubDarkText(
                 context,
                 "نامی برای دسته‌بندی فیلم‌ها و سریال‌های فهرست من انتخاب کنید.",
                 13f,
-                DIALOG_MUTED,
+                OSHUB_DIALOG_MUTED,
                 false,
             )
             .apply {
@@ -304,12 +304,12 @@ fun showCreateFolderDialog(
             }
     )
 
-    val input = darkInput(context, "", "نام پوشه")
+    val input = oshubDarkInput(context, "", "نام پوشه")
     input.imeOptions = EditorInfo.IME_ACTION_DONE
     root.addView(input, LinearLayout.LayoutParams(MATCH, WRAP))
 
     val error =
-        textView(context, "", 12.5f, DIALOG_ERROR, true).apply {
+        oshubDarkText(context, "", 12.5f, OSHUB_DIALOG_ERROR, true).apply {
             visibility = View.GONE
             setPadding(0, context.dp(6), 0, 0)
         }
@@ -334,16 +334,16 @@ fun showCreateFolderDialog(
         } else false
     }
 
-    val buttons = buttonRow(context)
+    val buttons = oshubButtonRow(context)
     buttons.setPadding(0, context.dp(12), 0, 0)
-    buttons.addWeighted(darkButton(context, "ساخت", primary = true) { submit() }, 1f, context.dp(4))
-    buttons.addWeighted(darkButton(context, "انصراف") { dialog.dismiss() }, 1f, context.dp(4))
+    buttons.addWeighted(oshubDarkButton(context, "ساخت", primary = true) { submit() }, 1f, context.dp(4))
+    buttons.addWeighted(oshubDarkButton(context, "انصراف") { dialog.dismiss() }, 1f, context.dp(4))
     root.addView(buttons, LinearLayout.LayoutParams(MATCH, WRAP))
 
     dialog.window?.setSoftInputMode(
         WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
     )
-    dialog.showSized(context)
+    dialog.oshubShowSized(context)
     return dialog
 }
 
@@ -358,28 +358,28 @@ fun showManageFolderDialog(
 ): Dialog? {
     val manager = WatchlistFolderManager(context)
     val folder = manager.getFolders().firstOrNull { it.id == folderId } ?: return null
-    val (dialog, root) = newDialog(context)
+    val (dialog, root) = oshubDarkDialog(context)
 
     root.addView(
-        textView(context, "مدیریت پوشه", 18f, GOLD_MID, true).goldIcon(context, Icon.Folder)
+        oshubDarkText(context, "مدیریت پوشه", 18f, GOLD_MID, true).oshubGoldIcon(context, Icon.Folder)
     )
     root.addFull(
-        textView(
+        oshubDarkText(
                 context,
-                "${folder.itemIds.size.persianDigits()} مورد در این پوشه",
+                "${folder.itemIds.size.toString().persianDigits()} مورد در این پوشه",
                 13f,
-                DIALOG_MUTED,
+                OSHUB_DIALOG_MUTED,
                 false,
             )
             .apply { setPadding(0, context.dp(6), 0, context.dp(10)) }
     )
 
-    val input = darkInput(context, folder.name, "نام پوشه")
+    val input = oshubDarkInput(context, folder.name, "نام پوشه")
     input.imeOptions = EditorInfo.IME_ACTION_DONE
     root.addView(input, LinearLayout.LayoutParams(MATCH, WRAP))
 
     val error =
-        textView(context, "", 12.5f, DIALOG_ERROR, true).apply {
+        oshubDarkText(context, "", 12.5f, OSHUB_DIALOG_ERROR, true).apply {
             visibility = View.GONE
             setPadding(0, context.dp(6), 0, 0)
         }
@@ -404,14 +404,14 @@ fun showManageFolderDialog(
         } else false
     }
 
-    val first = buttonRow(context)
+    val first = oshubButtonRow(context)
     first.setPadding(0, context.dp(12), 0, 0)
-    first.addWeighted(darkButton(context, "ذخیرهٔ نام", primary = true) { saveName() }, 1f, context.dp(4))
-    first.addWeighted(darkButton(context, "انصراف") { dialog.dismiss() }, 1f, context.dp(4))
+    first.addWeighted(oshubDarkButton(context, "ذخیرهٔ نام", primary = true) { saveName() }, 1f, context.dp(4))
+    first.addWeighted(oshubDarkButton(context, "انصراف") { dialog.dismiss() }, 1f, context.dp(4))
     root.addView(first, LinearLayout.LayoutParams(MATCH, WRAP))
 
     root.addView(
-        darkButton(context, "حذف پوشه", danger = true) {
+        oshubDarkButton(context, "حذف پوشه", danger = true) {
             if (manager.getFolders().size <= 1) {
                 error.text = "حداقل یک پوشه باید باقی بماند"
                 error.visibility = View.VISIBLE
@@ -424,6 +424,6 @@ fun showManageFolderDialog(
         LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(0, context.dp(8), 0, 0) },
     )
 
-    dialog.showSized(context)
+    dialog.oshubShowSized(context)
     return dialog
 }
