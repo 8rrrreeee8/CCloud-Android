@@ -31,6 +31,8 @@ val SHADE = 0xff1a1a20.toInt()
 val GOLD_LIGHT = 0xffffe082.toInt()
 val GOLD_MID = 0xffd4af37.toInt()
 val GOLD_DEEP = 0xffb8860b.toInt()
+val GOLD_BRONZE = 0xff8c6200.toInt()
+val GOLD_BRIGHT = 0xffd49b12.toInt()
 
 enum class Icon(val path: String, val fill: Boolean = false) {
     Home("M3 10 L12 3 21 10 V20 Q21 21 20 21 H15 V14 H9 V21 H4 Q3 21 3 20Z"),
@@ -349,11 +351,16 @@ abstract class Stage : Activity() {
 
     // عنوان متالیک طلایی: گرادیان روی پهنای واقعی متن + سایهٔ تیره
     fun metal(v: TextView) {
-        v.setTextColor(GOLD_MID)
+        // در تم روشن طلایی برنزی و پُرکنتراست، در تم تیره طلایی روشن فعلی
+        val paper = light
+        v.setTextColor(if (paper) GOLD_BRONZE else GOLD_MID)
         v.letterSpacing = 0.045f
-        v.setShadowLayer(6f, 2f, 3f, 0x55000000)
+        if (paper) v.setShadowLayer(3f, 1f, 2f, 0x33000000)
+        else v.setShadowLayer(6f, 2f, 3f, 0x55000000)
         v.paint.isAntiAlias = true
-        val stops = intArrayOf(GOLD_LIGHT, GOLD_MID, GOLD_DEEP)
+        val stops =
+            if (paper) intArrayOf(GOLD_DEEP, GOLD_BRONZE, GOLD_BRIGHT)
+            else intArrayOf(GOLD_LIGHT, GOLD_MID, GOLD_DEEP)
         val spots = floatArrayOf(0f, .5f, 1f)
         fun shade(view: View) {
             val t = view as TextView
