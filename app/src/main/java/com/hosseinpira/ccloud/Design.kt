@@ -3,6 +3,7 @@ package com.hosseinpira.ccloud
 import android.app.*
 import android.content.*
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.*
 import android.graphics.drawable.*
 import android.net.Uri
