@@ -479,7 +479,7 @@ class MainActivity : Stage() {
             bar.add(
                 label("", 16).apply {
                     gravity = Gravity.CENTER
-                    mark(this, Icon.Bolt, RED, 35)
+                    brand(this, 35)
                 },
                 WRAP,
                 dp(43),
@@ -559,10 +559,13 @@ class MainActivity : Stage() {
                         ?: (if (tab == Tab.COUNTRIES) screen.tag?.title else null)
                         ?: tab.title,
                 if (tab == Tab.HOME) 25 else 19,
-                if (tab == Tab.HOME) RED else ink,
+                if (tab == Tab.HOME) GOLD_MID else ink,
                 true,
             )
-        if (tab == Tab.HOME) mark(title, Icon.Bolt, RED, 30)
+        if (tab == Tab.HOME) {
+            brand(title, 30)
+            metal(title)
+        }
         h.add(title, 0, WRAP, 1f)
         if (tab == Tab.DETAIL)
             put(btn("کپی متن", Icon.Copy, Skin.Bare, true) { copy(screen.film!!.clipboard()) })

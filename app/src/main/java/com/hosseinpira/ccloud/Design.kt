@@ -27,9 +27,11 @@ val GLASS = 0xb0333339.toInt()
 val BASE = 0xff09090b.toInt()
 val DIM = 0xffb7b7c1.toInt()
 val SHADE = 0xff1a1a20.toInt()
+val GOLD_LIGHT = 0xffffe082.toInt()
+val GOLD_MID = 0xffd4af37.toInt()
+val GOLD_DEEP = 0xffb8860b.toInt()
 
 enum class Icon(val path: String, val fill: Boolean = false) {
-    Bolt("M11 2 Q14 -1 14 4 L14 10 H18 Q21 10 19 13 L13 22 Q10 25 10 20 V14 H6 Q3 14 5 11Z", true),
     Home("M3 10 L12 3 21 10 V20 Q21 21 20 21 H15 V14 H9 V21 H4 Q3 21 3 20Z"),
     Search("M17 10 A7 7 0 1 1 3 10 A7 7 0 1 1 17 10 M15 15 L21 21"),
     Heart("M12 21 L4 13 C-3 5 7 -1 12 6 C17 -1 27 5 20 13Z"),
@@ -103,6 +105,49 @@ class Mark(icon: Icon, tint: Int, private val size: Int) : Drawable() {
         c.scale(bounds.width() / 24f, bounds.height() / 24f)
         c.drawPath(path, brush)
         c.restore()
+    }
+
+    override fun getIntrinsicWidth() = size
+
+    override fun getIntrinsicHeight() = size
+
+    override fun setAlpha(a: Int) {
+        brush.alpha = a
+    }
+
+    override fun setColorFilter(f: ColorFilter?) {
+        brush.colorFilter = f
+    }
+
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
+// نشان طلایی تمام‌رنگ OSHub؛ بدون رنگ‌آمیزی تا گرادیان و درخشش فلزی حفظ شود.
+object BrandArt {
+    private var pixels: Bitmap? = null
+
+    fun bitmap(res: Resources): Bitmap =
+        pixels
+            ?: BitmapFactory.decodeResource(
+                    res,
+                    R.drawable.oshub_logo,
+                    BitmapFactory.Options().apply { inScaled = false },
+                )
+                .also { pixels = it }
+}
+
+class Brand(res: Resources, private val size: Int) : Drawable() {
+    private val bitmap = BrandArt.bitmap(res)
+    private val brush = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val box = RectF()
+
+    init {
+        setBounds(0, 0, size, size)
+    }
+
+    override fun draw(c: Canvas) {
+        box.set(bounds)
+        c.drawBitmap(bitmap, null, box, brush)
     }
 
     override fun getIntrinsicWidth() = size
@@ -287,6 +332,37 @@ abstract class Stage : Activity() {
         v.compoundDrawablePadding = dp(if (top) 2 else if (v.text.isNotEmpty()) 6 else 0)
         if (top) v.setCompoundDrawablesRelative(null, graphic, null, null)
         else v.setCompoundDrawablesRelative(graphic, null, null, null)
+    }
+
+    // نشان طلایی تمام‌رنگ OSHub Flix به‌جای صاعقهٔ قرمز
+    fun brand(v: TextView, size: Int = 20, top: Boolean = false) {
+        val graphic = Brand(resources, dp(size))
+        v.compoundDrawablePadding = dp(if (top) 2 else if (v.text.isNotEmpty()) 6 else 0)
+        if (top) v.setCompoundDrawablesRelative(null, graphic, null, null)
+        else v.setCompoundDrawablesRelative(graphic, null, null, null)
+    }
+
+    // عنوان متالیک طلایی: گرادیان روی پهنای واقعی متن + سایهٔ تیره
+    fun metal(v: TextView) {
+        v.setTextColor(GOLD_MID)
+        v.letterSpacing = 0.045f
+        v.setShadowLayer(6f, 2f, 3f, 0x55000000)
+        v.paint.isAntiAlias = true
+        val stops = intArrayOf(GOLD_LIGHT, GOLD_MID, GOLD_DEEP)
+        val spots = floatArrayOf(0f, .5f, 1f)
+        fun shade(view: View) {
+            val t = view as TextView
+            val l = t.layout ?: return
+            if (l.lineCount <= 0) return
+            val left = l.getLineLeft(0)
+            val right = l.getLineRight(0)
+            if (right <= left) return
+            t.paint.shader =
+                LinearGradient(left, 0f, right, 0f, stops, spots, Shader.TileMode.CLAMP)
+            t.invalidate()
+        }
+        v.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> shade(view) }
+        v.post { shade(v) }
     }
 
     fun focus(v: View, fill: Int, r: Int = 9, scale: Float = 1.035f, click: () -> Unit) {

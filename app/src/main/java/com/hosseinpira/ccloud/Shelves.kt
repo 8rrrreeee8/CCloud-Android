@@ -85,9 +85,10 @@ fun MainActivity.home() {
     } else if (screen.busy.isNotEmpty()) {
         val shroud = frame().apply { background = fade(TOP_BOTTOM, 0xff241722.toInt(), bg) }
         shroud.layer(
-            label("OSHub Flix", 33, RED, true).apply {
+            label("OSHub Flix", 33, GOLD_MID, true).apply {
                 gravity = Gravity.CENTER
-                mark(this, Icon.Bolt, RED, 40)
+                brand(this, 40)
+                metal(this)
             },
             WRAP,
             WRAP,
@@ -265,7 +266,7 @@ private fun MainActivity.heroCard(
         info.add(label(s, size, color, bold, max).apply { if (!wide) gravity = Gravity.CENTER })
     }
     val top = label(if (f.series) "سریال" else "فیلم", 13, WHITE, true)
-    mark(top, Icon.Bolt, RED, 21)
+    brand(top, 18)
     if (wide) info.add(top, WRAP)
     else {
         top.background = shape(0xb3101014.toInt(), 16)
