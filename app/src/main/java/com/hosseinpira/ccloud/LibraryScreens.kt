@@ -701,23 +701,7 @@ fun MainActivity.settings() {
         }
     }
     section("ارتباط با توسعه‌دهنده")
-    setting("تلگرام", "@h3dev", Icon.External) { browse("https://t.me/h3dev") }
-    setting("ایمیل", "h3dev.pira@gmail.com", Icon.Copy) {
-        sheet("ارتباط با توسعه‌دهنده") { d ->
-            option(d, "ارسال ایمیل", Icon.External) {
-                if (
-                    !launch(
-                        Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:h3dev.pira@gmail.com"))
-                    )
-                ) {
-                    copy("h3dev.pira@gmail.com")
-                    say("برنامهٔ ایمیل پیدا نشد؛ نشانی کپی شد")
-                }
-            }
-            option(d, "کپی نشانی ایمیل", Icon.Copy) { copy("h3dev.pira@gmail.com") }
-            option(d, "باز کردن تلگرام", Icon.Link) { browse("https://t.me/h3dev") }
-        }
-    }
+    setting("تلگرام", "@oshub_ir", Icon.External) { browse("https://t.me/oshub_ir") }
     section("راهنما و درباره")
     setting("راهنمای کنترل تلویزیون", "", Icon.Info) {
         sheet("کنترل تلویزیون") { d ->
