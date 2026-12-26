@@ -415,7 +415,7 @@ fun showManageFolderDialog(
             if (manager.getFolders().size <= 1) {
                 error.text = "حداقل یک پوشه باید باقی بماند"
                 error.visibility = View.VISIBLE
-                return@darkButton
+                return@oshubDarkButton
             }
             manager.deleteFolder(folderId)
             dialog.dismiss()
