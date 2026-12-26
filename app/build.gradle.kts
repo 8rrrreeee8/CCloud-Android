@@ -9,7 +9,7 @@ android {
     buildToolsVersion = "37.0.0"
     buildFeatures { buildConfig = true }
     defaultConfig {
-        applicationId = "com.hosseinpira.ccloud"
+        applicationId = "com.oshub.flix"
         minSdk = 23
         targetSdk = 37
         versionCode = 20209

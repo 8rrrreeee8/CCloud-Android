@@ -13,7 +13,7 @@
     <queries><package android:name="org.videolan.vlc"/></queries>
     <application android:name=".CCloud" android:allowBackup="false"
         android:banner="@drawable/banner" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="CCloud" android:theme="@style/Cloud" android:hardwareAccelerated="true"
+        android:label="OSHub Flix" android:theme="@style/Cloud" android:hardwareAccelerated="true"
         android:supportsRtl="true" android:usesCleartextTraffic="true">
         <activity android:name=".MainActivity" android:exported="true"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|uiMode|layoutDirection|locale"
@@ -28,7 +28,7 @@
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|uiMode|layoutDirection|locale"/>
         <service android:name=".TransferService" android:foregroundServiceType="dataSync" android:exported="false"/>
         <provider android:name="androidx.core.content.FileProvider"
-            android:authorities="com.hosseinpira.ccloud.media" android:exported="false" android:grantUriPermissions="true">
+            android:authorities="${applicationId}.media" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/>
         </provider>
     </application>
