@@ -67,6 +67,8 @@ class CinemaActivity : Stage(), Player.Listener {
     private var speed = 1f
     private var currentKey = -1
     private var useLocalTrack = false
+    private lateinit var mxHelper: MxPlayerHelper
+    private var captionSp = 0f
     private val shown
         get() = hud.visibility == View.VISIBLE
 
@@ -115,6 +117,7 @@ class CinemaActivity : Stage(), Player.Listener {
         speed = prefs.getFloat("speed", 1f)
         volume = prefs.getFloat("volume", .75f)
         mode = prefs.getInt("fit", 0)
+        captionSp = prefs.getFloat("captionSp", 0f)
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         root =
             frame().apply {
@@ -173,6 +176,38 @@ class CinemaActivity : Stage(), Player.Listener {
             applyPlayerInsets()
             insets
         }
+        mxHelper =
+            MxPlayerHelper(
+                activity = this,
+                rootContainer = root,
+                textureView = video,
+                controlsContainer = hud,
+                subtitleView = caption,
+                playerProvider = { engine },
+                initialSpeed = speed,
+                onToggleControls = { if (shown) hideHud() else showHud(true) },
+                onControlsVisibility = { visible -> if (visible) showHud() else hideHud() },
+                onCenterDoubleTap = { toggleFullscreen() },
+                onDoubleTapSeek = { delta -> seek(delta) },
+                onSpeedChanged = { value ->
+                    speed = value
+                    prefs.edit().putFloat("speed", value).apply()
+                },
+                onSubtitleSizeChanged = { value ->
+                    captionSp = value
+                    prefs.edit().putFloat("captionSp", value).apply()
+                },
+                onAspectChanged = { step ->
+                    mode =
+                        when (step) {
+                            1 -> 1
+                            2 -> 4
+                            else -> 0
+                        }
+                    resize()
+                    prefs.edit().putInt("fit", mode).apply()
+                },
+            )
         controls()
         setContentView(windowFrame)
         if (landscape) applyOrientation()
@@ -180,28 +215,8 @@ class CinemaActivity : Stage(), Player.Listener {
             resize()
             applyPlayerInsets()
         }
-        val gesture =
-            GestureDetector(
-                this,
-                object : GestureDetector.SimpleOnGestureListener() {
-                    override fun onDown(e: MotionEvent) = true
-
-                    override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                        if (shown) hideHud() else showHud(true)
-                        return true
-                    }
-
-                    override fun onDoubleTap(e: MotionEvent): Boolean {
-                        when {
-                            e.x < root.width * .32f -> seek(-10000L)
-                            e.x > root.width * .68f -> seek(10000L)
-                            else -> toggleFullscreen()
-                        }
-                        return true
-                    }
-                },
-            )
-        root.setOnTouchListener { _, e -> gesture.onTouchEvent(e) }
+        // ژست‌های لمسی به سبک MX Player: سوایپ نور/صدا/زمان، دابل‌تپ، نگه‌داشتن و پینچ
+        mxHelper.attachTo(root)
         session = MediaSession(this, "OSHub Flix")
         session.setCallback(
             object : MediaSession.Callback() {
@@ -381,6 +396,7 @@ class CinemaActivity : Stage(), Player.Listener {
     }
 
     override fun onDestroy() {
+        if (::mxHelper.isInitialized) mxHelper.release()
         if (::session.isInitialized) session.release()
         if (isFinishing) cloud.playlist = emptyList()
         super.onDestroy()
@@ -480,6 +496,14 @@ class CinemaActivity : Stage(), Player.Listener {
 
     private fun resize() {
         if (root.width <= 0 || root.height <= 0 || ratio <= 0) return
+        if (mode == 4) {
+            // کشیده (Stretch): تصویر تمام قاب را پر می‌کند، حتی با تغییر نسبت.
+            val params = video.layoutParams
+            if (params == null || params.width != root.width || params.height != root.height)
+                video.layoutParams =
+                    FrameLayout.LayoutParams(root.width, root.height, Gravity.CENTER)
+            return
+        }
         val r =
             when (mode) {
                 2 -> 16f / 9
@@ -502,7 +526,21 @@ class CinemaActivity : Stage(), Player.Listener {
 
     private fun style() {
         caption.setTextColor(prefs.getInt("captionColor", WHITE))
-        caption.textSize = (if (wide) 23 else 18) * prefs.getFloat("captionScale", 1f)
+        // اندازهٔ انتخابی با دکمهٔ «اندازهٔ زیرنویس» بر تنظیم مقیاس ظاهر اولویت دارد.
+        caption.textSize =
+            if (captionSp > 0f) captionSp
+            else (if (wide) 23 else 18) * prefs.getFloat("captionScale", 1f)
+    }
+
+    private fun syncMxAspect() {
+        if (!::mxHelper.isInitialized) return
+        mxHelper.syncAspect(
+            when (mode) {
+                0 -> 0
+                1 -> 1
+                else -> 2
+            }
+        )
     }
 
     override fun onTracksChanged(tracks: Tracks) {
@@ -737,6 +775,18 @@ class CinemaActivity : Stage(), Player.Listener {
         tool("کیفیت", Icon.Films) { quality() }
         tool("VLC", Icon.External) { vlc(item.address, item.title) }
         tool("بیشتر", Icon.More) { options() }
+        // دکمه‌های فشردهٔ طلایی به سبک MX Player: قفل، نسبت تصویر، سرعت پخش و اندازهٔ زیرنویس
+        val extras = row().apply { gravity = Gravity.CENTER }
+        fun extra(s: String, icon: Icon, go: () -> Unit) {
+            val button = btn(s, icon, Skin.Bare, true, go)
+            mark(button, icon, GOLD_MID, 22)
+            extras.add(button, 0, WRAP, 1f)
+        }
+        extra("قفل صفحه", Icon.Lock) { mxHelper.toggleLock() }
+        extra("نسبت تصویر", Icon.Aspect) { mxHelper.cycleAspectRatio() }
+        extra("سرعت پخش", Icon.Speed) { mxHelper.cyclePlaybackSpeed() }
+        extra("اندازهٔ زیرنویس", Icon.TextSize) { mxHelper.cycleSubtitleSize() }
+        bottom.add(extras)
         bottom.add(tools)
         hud.layer(bottom, MATCH, WRAP, Gravity.BOTTOM)
     }
@@ -793,7 +843,15 @@ class CinemaActivity : Stage(), Player.Listener {
                 option(d, "بازنشانی زمان") { if (text) textDelay = 0 else audioDelay = 0 }
             }
             if (text) {
-                option(d, "رنگ و اندازه", Icon.CC) { subtitleStyle { style() } }
+                option(d, "رنگ و اندازه", Icon.CC) {
+                    subtitleStyle(
+                        update = { style() },
+                        onSizeChanged = {
+                            captionSp = 0f
+                            prefs.edit().remove("captionSp").apply()
+                        },
+                    )
+                }
                 option(d, "انتخاب فایل زیرنویس", Icon.Folder) {
                     try {
                         startActivityForResult(
@@ -861,18 +919,26 @@ class CinemaActivity : Stage(), Player.Listener {
                             speed = v
                             engine?.setPlaybackSpeed(v)
                             prefs.edit().putFloat("speed", v).apply()
+                            mxHelper.syncSpeed(v)
                         }
                     }
                 }
             }
             option(d, "اندازهٔ تصویر", Icon.Expand) {
                 sheet("قاب تصویر") { dialog ->
-                    listOf("نمای کامل", "پر کردن صفحه", "نسبت ۱۶ به ۹", "نسبت ۴ به ۳")
+                    listOf(
+                            "نمای کامل",
+                            "پر کردن صفحه",
+                            "نسبت ۱۶ به ۹",
+                            "نسبت ۴ به ۳",
+                            "کشیده (تمام قاب)",
+                        )
                         .forEachIndexed { i, name ->
                             option(dialog, name, active = mode == i) {
                                 mode = i
                                 resize()
                                 prefs.edit().putInt("fit", mode).apply()
+                                syncMxAspect()
                             }
                         }
                 }
@@ -987,6 +1053,7 @@ class CinemaActivity : Stage(), Player.Listener {
             Command.FILL -> {
                 mode = if (mode == 1) 0 else 1
                 resize()
+                syncMxAspect()
             }
             Command.FULL -> toggleFullscreen()
             else -> {}

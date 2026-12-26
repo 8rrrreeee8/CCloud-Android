@@ -80,7 +80,7 @@ fun Stage.slider(max: Int, value: Int, description: String, change: (Int) -> Uni
         )
     }
 
-fun Stage.subtitleStyle(update: () -> Unit) {
+fun Stage.subtitleStyle(update: () -> Unit, onSizeChanged: () -> Unit = {}) {
     var color = prefs.getInt("captionColor", WHITE)
     var scale = prefs.getFloat("captionScale", 1f)
     sheet("ظاهر زیرنویس") { d ->
@@ -136,6 +136,7 @@ fun Stage.subtitleStyle(update: () -> Unit) {
         add(
             slider(40, ((scale - .5f) * 20).toInt(), "اندازهٔ زیرنویس") {
                 scale = .5f + it / 20f
+                onSizeChanged()
                 syncPreview()
             }
         )

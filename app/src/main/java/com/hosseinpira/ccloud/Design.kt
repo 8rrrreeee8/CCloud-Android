@@ -83,6 +83,10 @@ enum class Icon(val path: String, val fill: Boolean = false) {
     Folder("M3 20 V4 H10 L12 7 H21 V20Z"),
     External("M13 4 H20 V11 M20 4 L10 14 M10 5 H4 V20 H19 V14"),
     Star("M12 1 L15 8 23 9 17 15 19 23 12 19 5 23 7 15 1 9 9 8Z", true),
+    Lock("M6 11 H18 V21 H6Z M8 11 V8 A4 4 0 0 1 16 8 V11 M12 15 V17.5"),
+    Aspect("M3 5 H21 V19 H3Z M7 9 H17 V15 H7Z"),
+    Speed("M3.5 17 A9 9 0 1 1 20.5 17 M12 17 L16 10 M3.5 17 H5.5 M18.5 17 H20.5"),
+    TextSize("M3 19 L8 6 13 19 M5.5 14 H10.5 M14 19 L17.5 10 21 19 M15.2 16 H19.8"),
 }
 
 class Mark(icon: Icon, tint: Int, private val size: Int) : Drawable() {
