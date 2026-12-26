@@ -28,6 +28,7 @@ class Screen(val tab: Tab, val film: Film? = null) {
     var tag: Tag? = null
     var order = Order.LATEST
     var term = ""
+    var folder: String? = null
     var movies = listOf<Film>()
     var series = listOf<Film>()
     var countries = listOf<Tag>()
@@ -62,6 +63,7 @@ class MainActivity : Stage() {
     lateinit var viewport: ScrollView
     val bands = mutableListOf<List<View>>()
     val favoriteWatchers = mutableMapOf<String, MutableList<(Boolean) -> Unit>>()
+    val watchFolders by lazy { WatchlistFolderManager(this) }
     private val menu = linkedMapOf<Tab, View>()
     private val rails = mutableListOf<HorizontalScrollView>()
     private var lastCard: View? = null

@@ -164,8 +164,35 @@ fun Stage.progressBar(p: Int) =
 
 fun MainActivity.toggle(f: Film) {
     val yes = library.toggle(f)
+    // هم‌گام‌سازی پوشه‌های «فهرست من» با علاقه‌مندی‌های برنامه تا قلب/تیک/خروجی فهرست همیشه درست بمانند.
+    if (yes) watchFolders.ensureInDefaultFolder(f.key)
+    else watchFolders.removeItemFromAllFolders(f.key)
     favoriteWatchers[f.key]?.forEach { it(yes) }
     say(if (yes) "«${f.name}» به فهرست من اضافه شد" else "«${f.name}» از فهرست من حذف شد")
+}
+
+// دکمهٔ «فهرست من» روی پوستر اصلی: مورد بلافاصله به فهرست اضافه می‌شود و پنجرهٔ انتخاب پوشه‌ها
+// باز می‌شود تا بتوان آن را در پوشه‌های دلخواه هم قرار داد. روی تلویزیون مثل قبل فقط روشن/خاموش می‌شود.
+fun MainActivity.watchlistAction(f: Film) {
+    if (tv || !window.decorView.isInTouchMode) {
+        toggle(f)
+        return
+    }
+    val manager = watchFolders
+    if (!library.favorite(f)) toggle(f)
+    val dialog =
+        showAddToFolderDialog(this, f.key, f.name) {
+            val inAnyFolder = manager.getFolderIdsForItem(f.key).isNotEmpty()
+            val loved = library.favorite(f)
+            if (inAnyFolder != loved) {
+                val yes = library.toggle(f)
+                favoriteWatchers[f.key]?.forEach { it(yes) }
+                say(if (yes) "«${f.name}» به فهرست من اضافه شد" else "«${f.name}» از فهرست من حذف شد")
+            }
+            if (tab == Tab.FAVORITES) draw(false)
+        }
+    modal = dialog
+    dialog.setOnDismissListener { if (modal === dialog) modal = null }
 }
 
 fun MainActivity.hero(f: Film, items: List<Film> = listOf(f)) {
@@ -340,7 +367,7 @@ private fun MainActivity.heroCard(
                 Skin.Glass,
                 compact,
             ) {
-                toggle(f)
+                watchlistAction(f)
             }
             .apply { tag = "save" }
     fun paintSave(yes: Boolean) {

@@ -186,23 +186,149 @@ fun MainActivity.sourceOptions(title: String, link: Source, start: () -> Unit) {
 }
 
 fun MainActivity.favorites() {
+    val manager = watchFolders
+    val folders = manager.getFolders()
+    if (screen.folder != null && folders.none { it.id == screen.folder }) screen.folder = null
+
+    fun manageFolder(id: String) {
+        val dialog =
+            showManageFolderDialog(this, id) { deleted ->
+                if (deleted && screen.folder == id) screen.folder = null
+                draw(false)
+            } ?: return
+        modal = dialog
+        dialog.setOnDismissListener { if (modal === dialog) modal = null }
+    }
+    fun createFolder() {
+        val dialog = showCreateFolderDialog(this) { draw(false) }
+        modal = dialog
+        dialog.setOnDismissListener { if (modal === dialog) modal = null }
+    }
+
     actions(
         btn("ورود فهرست", Icon.Folder) { pick(2, "*/*") },
         btn("خروجی فهرست", Icon.Download) {
             exportText = library.export()
             pick(3, "application/json", "OSHub-Flix-favorites.json")
         },
+        btn("مدیریت پوشه‌ها", Icon.Settings) {
+            sheet("مدیریت پوشه‌ها") { d ->
+                manager.getFolders().forEach { folder ->
+                    option(
+                        d,
+                        "${folder.name}  ·  ${folder.itemIds.size.persianDigits()} مورد",
+                        Icon.Folder,
+                    ) { manageFolder(folder.id) }
+                }
+                option(d, "+ پوشه جدید", Icon.Plus) { createFolder() }
+            }
+        },
         btn("پاک کردن همه", Icon.Trash) {
-            confirm("همهٔ علاقه‌مندی‌ها حذف شوند؟") {
+            confirm("همهٔ علاقه‌مندی‌ها و محتوای پوشه‌ها پاک شوند؟") {
                 library.favorites.clear()
                 library.saveFavorites()
+                manager.clearAllItems()
                 draw()
             }
         },
     )
-    if (library.favorites.isEmpty())
+
+    // نوار پوشه‌ها: «همه» + پوشه‌ها با تعداد موارد + «+ پوشه جدید»؛ برگزیده با طلایی #D4AF37
+    fun chipBackground(active: Boolean) =
+        android.graphics.drawable.StateListDrawable().apply {
+            addState(
+                intArrayOf(android.R.attr.state_pressed),
+                shape(0x55d4af37, 22, GOLD_MID, 2),
+            )
+            addState(
+                intArrayOf(android.R.attr.state_focused),
+                shape(if (active) 0x40d4af37 else 0x2effffff, 22, GOLD_MID, 2),
+            )
+            addState(
+                intArrayOf(),
+                if (active) shape(0x33d4af37, 22, GOLD_MID, 2)
+                else shape(0x14ffffff, 22, 0x556c6c77, 1),
+            )
+        }
+    val chips = row().apply { pad(gap - 4, 4) }
+    val chipViews = mutableListOf<View>()
+    fun addChip(view: View) {
+        if (chips.childCount > 0) chips.space(8)
+        chips.add(view, WRAP)
+        chipViews.add(view)
+    }
+    fun folderChip(
+        text: String,
+        active: Boolean,
+        tag: String,
+        select: () -> Unit,
+        hold: (() -> Unit)? = null,
+    ): TextView =
+        label(text, 13, if (active) GOLD_MID else ink, true).apply {
+            this.tag = tag
+            contentDescription = text
+            gravity = Gravity.CENTER
+            pad(13, 7)
+            minHeight = dp(36)
+            focus(this, 0, 22, 1.035f, select)
+            background = chipBackground(active)
+            if (hold != null) setOnLongClickListener { hold(); true }
+        }
+    addChip(
+        folderChip(
+            "همه  ·  ${library.favorites.size.persianDigits()}",
+            screen.folder == null,
+            "folder:all",
+            select = {
+                screen.folder = null
+                screen.limit = 60
+                draw()
+            },
+        )
+    )
+    folders.forEach { folder ->
+        addChip(
+            folderChip(
+                "${folder.name}  ·  ${folder.itemIds.size.persianDigits()}",
+                screen.folder == folder.id,
+                "folder:${folder.id}",
+                select = {
+                    screen.folder = folder.id
+                    screen.limit = 60
+                    draw()
+                },
+                hold = { manageFolder(folder.id) },
+            )
+        )
+    }
+    addChip(
+        btn("+ پوشه جدید", Icon.Plus, Skin.Bare) { createFolder() }.apply {
+            tag = "folder:new"
+            setTextColor(GOLD_MID)
+            textSize = 13f
+            minHeight = dp(36)
+            pad(11, 6)
+        }
+    )
+    band(*chipViews.toTypedArray())
+    body.add(strip(chips))
+
+    val all = library.favorites
+    val selected = screen.folder
+    val visible =
+        if (selected == null) all
+        else {
+            val ids = manager.getItemIdsInFolder(selected).toSet()
+            all.filter { it.key in ids }
+        }
+    if (all.isEmpty())
         note("فهرست شما خالی است", "با لمس قلب روی پوستر، فیلم‌ها و سریال‌ها را اینجا نگه دارید.")
-    else grid(library.favorites)
+    else if (visible.isEmpty())
+        note(
+            "این پوشه خالی است",
+            "با دکمهٔ «فهرست من» روی فیلم‌ها و سریال‌ها، آن‌ها را به این پوشه اضافه کنید.",
+        )
+    else grid(visible)
 }
 
 fun MainActivity.resume(r: Resume) {
@@ -386,6 +512,14 @@ fun MainActivity.picked(code: Int, uri: Uri) {
                     .onSuccess { records ->
                         if (records != null) {
                             val count = library.merge(records)
+                            val manager = watchFolders
+                            records.forEach { film ->
+                                if (manager.getFolderIdsForItem(film.key).isEmpty())
+                                    manager.addItemToFolder(
+                                        WatchlistFolderManager.DEFAULT_FOLDER_ID,
+                                        film.key,
+                                    )
+                            }
                             draw()
                             say("$count مورد اضافه شد")
                         } else say("فایل ذخیره شد")
