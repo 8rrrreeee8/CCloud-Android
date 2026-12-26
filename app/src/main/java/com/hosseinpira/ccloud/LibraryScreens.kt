@@ -190,7 +190,7 @@ fun MainActivity.favorites() {
         btn("ورود فهرست", Icon.Folder) { pick(2, "*/*") },
         btn("خروجی فهرست", Icon.Download) {
             exportText = library.export()
-            pick(3, "application/json", "CCloud-favorites.json")
+            pick(3, "application/json", "OSHub-Flix-favorites.json")
         },
         btn("پاک کردن همه", Icon.Trash) {
             confirm("همهٔ علاقه‌مندی‌ها حذف شوند؟") {
@@ -313,11 +313,11 @@ fun MainActivity.direct() {
             }
         )
         space(8)
-        add(btn("باز کردن در VLC", Icon.External) { useUrl { vlc(it, "CCloud") } })
+        add(btn("باز کردن در VLC", Icon.External) { useUrl { vlc(it, "OSHub Flix") } })
         space(8)
         add(
             btn("دانلود لینک مستقیم", Icon.Download) {
-                useUrl { download(Uri.parse(it).lastPathSegment ?: "CCloud", Source(it)) }
+                useUrl { download(Uri.parse(it).lastPathSegment ?: "OSHub Flix", Source(it)) }
             }
         )
         space(8)
@@ -737,7 +737,7 @@ fun MainActivity.settings() {
         checkForUpdate()
     }
     note(
-        "CCloud   ·   ${BuildConfig.VERSION_NAME.persianDigits()}",
-        "ساختهٔ حسین پیرا   •   اندروید و تلویزیون\nقلم وزیرمتن   •   پخش با مدیا ۳",
+        "OSHub Flix   ·   ${BuildConfig.VERSION_NAME.persianDigits()}",
+        "ساختهٔ OSHub   •   اندروید و تلویزیون\nقلم وزیرمتن   •   پخش با مدیا ۳",
     )
 }

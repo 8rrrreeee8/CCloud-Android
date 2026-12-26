@@ -202,7 +202,7 @@ class CinemaActivity : Stage(), Player.Listener {
                 },
             )
         root.setOnTouchListener { _, e -> gesture.onTouchEvent(e) }
-        session = MediaSession(this, "CCloud")
+        session = MediaSession(this, "OSHub Flix")
         session.setCallback(
             object : MediaSession.Callback() {
                 override fun onPlay() {
@@ -891,7 +891,7 @@ class CinemaActivity : Stage(), Player.Listener {
                                 .setType("image/png")
                                 .putExtra(
                                     Intent.EXTRA_TITLE,
-                                    "CCloud-${System.currentTimeMillis()}.png",
+                                    "OSHub-Flix-${System.currentTimeMillis()}.png",
                                 ),
                             10,
                         )

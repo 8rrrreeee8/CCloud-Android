@@ -85,7 +85,7 @@ fun MainActivity.home() {
     } else if (screen.busy.isNotEmpty()) {
         val shroud = frame().apply { background = fade(TOP_BOTTOM, 0xff241722.toInt(), bg) }
         shroud.layer(
-            label("CCloud", 33, RED, true).apply {
+            label("OSHub Flix", 33, RED, true).apply {
                 gravity = Gravity.CENTER
                 mark(this, Icon.Bolt, RED, 40)
             },

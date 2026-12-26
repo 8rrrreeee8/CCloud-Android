@@ -201,7 +201,7 @@ class Transfers(private val app: CCloud) {
         File(
                 app.getExternalFilesDir(Environment.DIRECTORY_MOVIES)
                     ?: File(app.filesDir, "Movies"),
-                "CCloud",
+                "OSHub Flix",
             )
             .apply { mkdirs() }
     private val pool = Executors.newFixedThreadPool(2)
@@ -393,7 +393,7 @@ class TransferService : Service() {
                 .putExtra("downloads", true)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return builder
-            .setContentTitle("دانلودهای CCloud")
+            .setContentTitle("دانلودهای OSHub Flix")
             .setContentText("${manager.jobs.count { it.active }} دانلود فعال")
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setOngoing(true)

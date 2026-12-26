@@ -553,7 +553,7 @@ class MainActivity : Stage() {
         if (tab != Tab.HOME) put(btn("بازگشت", Icon.Back, Skin.Bare, true) { back() })
         val title =
             label(
-                if (tab == Tab.HOME) "CCloud"
+                if (tab == Tab.HOME) "OSHub Flix"
                 else
                     screen.film?.name
                         ?: (if (tab == Tab.COUNTRIES) screen.tag?.title else null)

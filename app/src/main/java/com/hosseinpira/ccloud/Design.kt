@@ -421,7 +421,7 @@ abstract class Stage : Activity() {
 
     fun copy(s: String) {
         (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(
-            ClipData.newPlainText("CCloud", s)
+            ClipData.newPlainText("OSHub Flix", s)
         )
         say("کپی شد")
     }

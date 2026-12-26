@@ -72,7 +72,7 @@ class ContractTest {
     fun releaseNeverUsesTheCatalogServerOrPrivateKey() {
         val calls = mutableListOf<String>()
         val results = LinkedBlockingQueue<Result<Page>>()
-        val path = "https://api.github.com/repos/frank-vpl/CCloud-Android/releases/latest"
+        val path = "https://api.github.com/repos/8rrrreeee8/CCloud-Android/releases/latest"
         assertEquals(path, Request(Kind.RELEASE).path("hidden"))
         val catalog =
             Catalog(

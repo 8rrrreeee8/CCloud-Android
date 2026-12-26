@@ -3,10 +3,10 @@ package com.hosseinpira.ccloud
 import java.io.IOException
 import org.json.JSONObject
 
-private const val REPOSITORY = "frank-vpl/CCloud-Android"
+private const val REPOSITORY = "8rrrreeee8/CCloud-Android"
 const val RELEASE_API = "https://api.github.com/repos/$REPOSITORY/releases/latest"
 const val RELEASES = "https://github.com/$REPOSITORY/releases"
-const val USER_AGENT = "CCloud-Android/" + BuildConfig.VERSION_NAME
+const val USER_AGENT = "OSHub-Flix/" + BuildConfig.VERSION_NAME
 
 class NoPublicRelease : IOException()
 
